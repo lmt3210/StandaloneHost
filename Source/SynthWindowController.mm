@@ -1107,6 +1107,108 @@
     }
 }
 
+- (void)setState:(NSData *)state
+{
+    CFErrorRef error = nil;
+    CFPropertyListFormat format;
+    CFPropertyListRef plist =
+        CFPropertyListCreateWithData(kCFAllocatorDefault,
+                                     (__bridge_retained CFDataRef)state,
+                                     kCFPropertyListImmutable,
+                                     &format, &error);
+
+    if (plist != NULL)
+    {
+        UInt32 dataSize = sizeof(CFPropertyListRef *);
+        OSStatus status =
+            AudioUnitSetProperty(mSynthUnit, kAudioUnitProperty_ClassInfo,
+                                 kAudioUnitScope_Global, 0, &plist, dataSize);
+        
+        if (status != noErr)
+        {
+            LTLog(mLog, mLogFile, OS_LOG_TYPE_ERROR,
+                  @"AudioUnitSetProperty kAudioUnitProperty_ClassInfo "
+                   "error = %i (%@)", status, statusToString(status));
+        }
+
+        CFRelease(plist);
+        
+        // Notify listeners of parameter changes
+        AudioUnitParameter changed =
+            { .mAudioUnit = mSynthUnit,
+              .mParameterID = kAUParameterListener_AnyParameter };
+        status = AUParameterListenerNotify(NULL, NULL, &changed);
+
+        if (status != noErr)
+        {
+            LTLog(mLog, mLogFile, OS_LOG_TYPE_ERROR,
+                  @"AUParameterListenerNotify "
+                   "kAUParameterListener_AnyParameter "
+                   "error = %i (%@)", status, statusToString(status));
+        }
+    }
+    else
+    {
+        LTLog(mLog, mLogFile, OS_LOG_TYPE_ERROR,
+              @"CFPropertyListCreateWithData: error = %i (%@)",
+              CFErrorGetCode(error), CFErrorCopyDescription(error));
+    }
+}
+
+- (NSData *)getState
+{
+    CFPropertyListRef auSettingsPropertyList = nullptr;
+    UInt32 dataSize = sizeof(CFPropertyListRef);
+    OSStatus status =
+        AudioUnitGetProperty(mSynthUnit, kAudioUnitProperty_ClassInfo,
+                             kAudioUnitScope_Global, 0,
+                             &auSettingsPropertyList, &dataSize);
+    
+    if (status != noErr)
+    {
+        LTLog(mLog, mLogFile, OS_LOG_TYPE_ERROR,
+              @"AudioUnitGetProperty kAudioUnitProperty_ClassInfo "
+               "error = %i (%@)", status, statusToString(status));
+        
+        return nullptr;
+    }
+
+    CFErrorRef error = nil;
+    CFDataRef cfData =
+        CFPropertyListCreateData(kCFAllocatorDefault, auSettingsPropertyList,
+                                 kCFPropertyListXMLFormat_v1_0, 0, &error);
+    
+    NSData *owned = nullptr;
+    
+    if (error != nil)
+    {
+        LTLog(mLog, mLogFile, OS_LOG_TYPE_ERROR,
+              @"CFPropertyListCreateData: error = %i (%@)",
+              CFErrorGetCode(error), CFErrorCopyDescription(error));
+    }
+    else
+    {
+        owned = (__bridge_transfer NSData *)cfData;
+    }
+
+    return owned;
+}
+
+- (OSType)getAUMfg
+{
+    return mAUMfg;
+}
+
+- (OSType)getAUType
+{
+    return mAUType;
+}
+
+- (OSType)getAUSubtype
+{
+    return mAUSubtype;
+}
+
 - (void)showDebugInfo
 {
     [mAUGraph graphInfo];

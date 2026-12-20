@@ -32,6 +32,7 @@
     SettingsWindowController *mSettingsWindow;
     LTPopup *mPopupWindow;
     NSString *mAppName;
+    NSMutableString *mWorkingDirectory;
 
     IBOutlet NSMenuItem *mOperationsMenu;
     IBOutlet NSMenuItem *mSynthMenu;
@@ -55,5 +56,7 @@
 - (IBAction)showABoutBox:(id)sender;
 - (IBAction)checkForUpdates:(id)sender;
 - (IBAction)showDebugInfo:(id)sender;
+- (IBAction)loadState:(id)sender;
+- (IBAction)saveState:(id)sender;
 
 @end

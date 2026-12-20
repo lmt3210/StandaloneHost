@@ -90,17 +90,17 @@
     // Create record storage directory if needed
     struct passwd *pw = getpwuid(getuid());
     NSString *realHomeDir = [NSString stringWithUTF8String:pw->pw_dir];
-    NSMutableString *directory =
-        [[NSMutableString alloc] initWithString:realHomeDir];
-    [directory appendString:@"/Music/StandaloneHost/"];
+    mWorkingDirectory = [[NSMutableString alloc] initWithString:realHomeDir];
+    [mWorkingDirectory appendString:@"/Music/StandaloneHost/"];
     NSFileManager *fileManager= [NSFileManager defaultManager];
     NSError *error = nil;
     
-    if ([fileManager createDirectoryAtPath:directory
+    if ([fileManager createDirectoryAtPath:mWorkingDirectory
          withIntermediateDirectories:YES attributes:nil error:&error] == NO)
     {
         LTLog(mLog, mLogFile, OS_LOG_TYPE_ERROR,
-              @"Failed to create directory %@, error = %@", directory, error);
+              @"Failed to create directory %@, error = %@",
+              mWorkingDirectory, error);
     }
     
     // Create the settings window controller
@@ -152,6 +152,91 @@
     [mDebugMenu setEnabled:YES];
     [mDebugMenu setHidden:NO];
 #endif
+}
+
+- (IBAction)saveState:(id)sender
+{
+    NSData *state = [mSynthWindow getState];
+    
+    if (state != nullptr)
+    {
+        // Create a save panel
+        NSSavePanel *panel = [NSSavePanel savePanel];
+        
+        // Set a starting file name, directory, etc.
+        [panel setAllowedFileTypes:@[@"xml"]];
+        [panel setDirectoryURL:[NSURL fileURLWithPath:mWorkingDirectory]];
+        NSString *fileName =
+            [NSString stringWithFormat:@"%@_State.xml", mAppName];
+        [panel setNameFieldStringValue:fileName];
+
+        // Display the save panel
+        [panel beginWithCompletionHandler:^(NSInteger result)
+         {
+            if (result == NSModalResponseOK)
+            {
+                NSURL *saveURL = [panel URL];
+                [state writeToFile:[saveURL path] atomically:YES];
+            }
+        }];
+    }
+    else
+    {
+        NSMutableString *text = [[NSMutableString alloc] init];
+        [text setString:@"Cannot retrieve state for "];
+        [text appendString:mAppName];
+        [text appendString:@"!"];
+        [mPopupWindow show];
+        [mPopupWindow setText:(NSString *)text];
+    }
+}
+
+- (IBAction)loadState:(id)sender
+{
+    // Create and configure the file open dialog
+    NSOpenPanel *openDlg = [NSOpenPanel openPanel];
+    [openDlg setCanChooseFiles:YES];
+    [openDlg setCanChooseDirectories:NO];
+    [openDlg setAllowsMultipleSelection:NO];
+    NSArray *extensions = @[@"xml", @"XML"];
+    [openDlg setAllowedFileTypes:extensions];
+    [openDlg setDirectoryURL:[NSURL URLWithString:mWorkingDirectory]];
+    
+    // Display the dialog
+    NSURL *fileURL = [[NSURL alloc] initWithString:@""];
+    
+    if ([openDlg runModal] == NSModalResponseOK)
+    {
+        fileURL = [[openDlg URLs] objectAtIndex:0];
+    }
+
+    // Process the file
+    if ([[fileURL absoluteString] isEqualToString:@""] == NO)
+    {
+        NSData *xmlData = [NSData dataWithContentsOfFile:[fileURL path]];
+        OSType AUMfg = [mSynthWindow getAUMfg];
+        OSType AUType = [mSynthWindow getAUType];
+        OSType AUSubtype = [mSynthWindow getAUSubtype];
+        
+        NSDictionary *xmlDict = [NSDictionary dictionaryWithContentsOfURL:fileURL];
+        OSType mfg = [[xmlDict valueForKeyPath:@"manufacturer"] intValue];
+        OSType type = [[xmlDict valueForKeyPath:@"type"] intValue];
+        OSType subtype = [[xmlDict valueForKeyPath:@"subtype"] intValue];
+        
+        if ((mfg == AUMfg) && (type == AUType) && (subtype == AUSubtype))
+        {
+            [mSynthWindow setState:xmlData];
+        }
+        else
+        {
+            NSMutableString *text = [[NSMutableString alloc] init];
+            [text setString:@"State file does not belong to "];
+            [text appendString:mAppName];
+            [text appendString:@"!"];
+            [mPopupWindow show];
+            [mPopupWindow setText:(NSString *)text];
+        }
+    }
 }
 
 - (IBAction)showDebugInfo:(id)sender

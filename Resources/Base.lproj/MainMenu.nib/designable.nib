@@ -70,6 +70,23 @@
                         </items>
                     </menu>
                 </menuItem>
+                <menuItem title="File" id="kx1-qy-Be5">
+                    <modifierMask key="keyEquivalentModifierMask"/>
+                    <menu key="submenu" title="File" id="FyS-CC-yau">
+                        <items>
+                            <menuItem title="Load State…" keyEquivalent="o" id="EgP-wN-ELU">
+                                <connections>
+                                    <action selector="loadState:" target="AMg-um-Ll1" id="exp-nP-FlC"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Save State" keyEquivalent="s" id="pBO-jJ-DhV">
+                                <connections>
+                                    <action selector="saveState:" target="AMg-um-Ll1" id="Zry-VR-9GL"/>
+                                </connections>
+                            </menuItem>
+                        </items>
+                    </menu>
+                </menuItem>
                 <menuItem title="Operations" id="EZn-EK-jwu">
                     <modifierMask key="keyEquivalentModifierMask"/>
                     <menu key="submenu" title="Operations" id="JbY-sA-OjP">

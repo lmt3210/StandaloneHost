@@ -101,6 +101,11 @@ typedef enum
 
 - (synthStatus)loadSynth:(NSString *)appName;
 - (void)cleanup;
+- (void)setState:(NSData *)state;
+- (NSData *)getState;
+- (OSType)getAUMfg;
+- (OSType)getAUType;
+- (OSType)getAUSubtype;
 - (void)showDebugInfo;
 
 @end
